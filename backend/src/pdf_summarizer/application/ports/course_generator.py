@@ -1,0 +1,34 @@
+# src/pdf_summarizer/application/ports/course_generator.py
+
+from abc import ABC, abstractmethod
+
+from pdf_summarizer.domain.entities.chunk import Chunk
+from pdf_summarizer.domain.entities.course import Course, CourseSection
+from pdf_summarizer.domain.entities.help import HelpKind
+from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
+
+
+class CourseGenerator(ABC):
+    """Port for turning the pages of a document into a course explained step by step."""
+
+    @abstractmethod
+    def generate(
+        self,
+        pages: list[Chunk],
+        page_count: int,
+        language: DocumentLanguage,
+    ) -> Course:
+        raise NotImplementedError
+
+    @abstractmethod
+    def explain_again(
+        self,
+        section: CourseSection,
+        pages: list[Chunk],
+        previous: list[CourseSection],
+        kind: HelpKind,
+        difficulty: str,
+        language: DocumentLanguage,
+    ) -> CourseSection:
+        """Explain a section differently from `section` and from every `previous` attempt."""
+        raise NotImplementedError
