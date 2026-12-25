@@ -70,7 +70,7 @@ def test_course_is_generated_then_reused(document: Document, course: Course) -> 
     documents.get_by_id.return_value = document
     courses.get.side_effect = [None, course]
     generator.generate.return_value = course
-    use_case = GenerateCourse(documents, MagicMock(), MagicMock(), courses, generator)
+    use_case = GenerateCourse(documents, MagicMock(), MagicMock(), courses, generator, MagicMock())
 
     assert use_case.execute(document.id, FRENCH) is course
     assert use_case.execute(document.id, FRENCH) is course
@@ -194,7 +194,9 @@ def test_quiz_is_written_once(course: Course, tmp_path: Path) -> None:
     courses, generator = JsonCourseRepository(str(tmp_path)), MagicMock()
     courses.save(document_id, FRENCH, without_script(course))
     generator.write_quiz.return_value = course.quiz
-    use_case = GenerateCourse(MagicMock(), MagicMock(), MagicMock(), courses, generator)
+    use_case = GenerateCourse(
+        MagicMock(), MagicMock(), MagicMock(), courses, MagicMock(), generator
+    )
 
     assert use_case.quiz(document_id, FRENCH) == course.quiz
     assert use_case.quiz(document_id, FRENCH) == course.quiz

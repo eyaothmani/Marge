@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Language } from "../../../shared/language";
+import { htmlLang, type Language } from "../../../shared/language";
 import type { QuizQuestion } from "../../course/types/course";
 
 interface QuizPanelProps {
@@ -36,7 +36,7 @@ export function QuizPanel({ questions, language, onExplain }: QuizPanelProps) {
           return (
             <li key={index}>
               <fieldset disabled={done}>
-                <legend lang={language}>{question.question}</legend>
+                <legend lang={htmlLang(language)}>{question.question}</legend>
                 {question.options.map((option, optionIndex) => {
                   const right = optionIndex === question.answer_index;
                   const chosen = answer === optionIndex;
@@ -60,7 +60,7 @@ export function QuizPanel({ questions, language, onExplain }: QuizPanelProps) {
                         }))
                       }
                     >
-                      <span lang={language}>{option}</span>
+                      <span lang={htmlLang(language)}>{option}</span>
                       {result === "right" && <strong>Bonne réponse</strong>}
                       {result === "wrong" && <strong>Ta réponse</strong>}
                     </button>
@@ -68,7 +68,11 @@ export function QuizPanel({ questions, language, onExplain }: QuizPanelProps) {
                 })}
               </fieldset>
               {done && question.explanation && (
-                <p className="help-note" role="status" lang={language}>
+                <p
+                  className="help-note"
+                  role="status"
+                  lang={htmlLang(language)}
+                >
                   {question.explanation}
                 </p>
               )}

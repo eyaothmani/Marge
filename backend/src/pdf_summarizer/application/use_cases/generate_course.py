@@ -24,12 +24,14 @@ class GenerateCourse:
         extractor: PdfExtractor,
         course_repository: CourseRepository,
         course_generator: CourseGenerator,
+        quiz_writer: CourseGenerator,
     ) -> None:
         self._document_repository = document_repository
         self._document_storage = document_storage
         self._extractor = extractor
         self._course_repository = course_repository
         self._course_generator = course_generator
+        self._quiz_writer = quiz_writer
         self._lock = Lock()
         self._quiz_lock = Lock()
 
@@ -60,7 +62,7 @@ class GenerateCourse:
             return course
 
     def quiz(self, document_id: UUID, language: DocumentLanguage) -> tuple[QuizQuestion, ...]:
-        """Return the quiz of a course, writing it the first time it is opened."""
+        """Return the quiz of a course, writing it the first time it is needed."""
         with self._quiz_lock:
             course = self._course_repository.get(document_id, language)
 
@@ -70,7 +72,7 @@ class GenerateCourse:
             if course.quiz:
                 return course.quiz
 
-            quiz = self._course_generator.write_quiz(course, language)
+            quiz = self._quiz_writer.write_quiz(course, language)
             self._course_repository.update(
                 document_id, language, lambda current: replace(current, quiz=quiz)
             )

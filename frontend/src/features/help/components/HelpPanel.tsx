@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { Language } from "../../../shared/language";
+import { htmlLang, type Language } from "../../../shared/language";
 import { Prose } from "../../../shared/ui/Prose";
 import { Teacher } from "../../../shared/ui/Teacher";
+import { ListenButton } from "../../speech/components/ListenButton";
+import type { UseSpeechResult } from "../../speech/hooks/useSpeech";
 import { VisualView } from "../../course/components/VisualView";
 import type { UseHelpResult } from "../hooks/useHelp";
 import type { HelpKind } from "../types/help";
@@ -16,6 +18,10 @@ interface HelpPanelProps {
   section: number;
   language: Language;
   help: UseHelpResult;
+  speech: UseSpeechResult;
+  /** The student asked for another explanation. */
+  open: boolean;
+  onClose: () => void;
   onOpenVideo: (target: string) => void;
 }
 
@@ -24,9 +30,11 @@ export function HelpPanel({
   section,
   language,
   help,
+  speech,
+  open,
+  onClose,
   onOpenVideo,
 }: HelpPanelProps) {
-  const [open, setOpen] = useState(false);
   const [difficulty, setDifficulty] = useState("");
   const statusRef = useRef<HTMLDivElement>(null);
   const items = help.items.filter((item) => item.section_index === section);
@@ -40,7 +48,7 @@ export function HelpPanel({
   function ask(kind: HelpKind): void {
     void help.ask({ section_index: section, kind, difficulty });
     setDifficulty("");
-    setOpen(false);
+    onClose();
   }
 
   return (
@@ -49,15 +57,20 @@ export function HelpPanel({
         <article key={item.number} className="help-item">
           <Teacher size={64} />
           <div>
-            <h3 lang={language}>{item.content.title}</h3>
+            <h3 lang={htmlLang(language)}>{item.content.title}</h3>
             {item.difficulty && (
               <p className="help-difficulty">Tu as dit : {item.difficulty}</p>
             )}
-            <Prose text={item.content.explanation} lang={language} />
+            <Prose text={item.content.explanation} lang={htmlLang(language)} />
             <VisualView visual={item.content.visual} language={language} />
             {item.content.example && (
-              <Prose text={item.content.example} lang={language} />
+              <Prose text={item.content.example} lang={htmlLang(language)} />
             )}
+            <ListenButton
+              speech={speech}
+              target={`help-${item.number}`}
+              label="Écouter"
+            />
             <button
               type="button"
               className="button-quiet"
@@ -79,27 +92,6 @@ export function HelpPanel({
         {error && <p className="notice">{error}</p>}
       </div>
 
-      {!open && !pending && (
-        <div className="section-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={help.pending !== null}
-            onClick={() => setOpen(true)}
-          >
-            {items.length > 0
-              ? "Toujours pas clair ? On recommence"
-              : "Je n'ai pas compris"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenVideo(`section-${section}`)}
-          >
-            Voir en vidéo
-          </button>
-        </div>
-      )}
-
       {open && !pending && (
         <div className="help-form">
           <label htmlFor={`difficulty-${section}`}>
@@ -117,16 +109,13 @@ export function HelpPanel({
               <button
                 key={kind.value}
                 type="button"
+                disabled={help.pending !== null}
                 onClick={() => ask(kind.value)}
               >
                 {kind.label}
               </button>
             ))}
-            <button
-              type="button"
-              className="button-quiet"
-              onClick={() => setOpen(false)}
-            >
+            <button type="button" className="button-quiet" onClick={onClose}>
               Annuler
             </button>
           </div>

@@ -129,6 +129,18 @@ a {
   opacity: 0.45;
 }
 
+.button-outline {
+  padding: 7px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button-outline:hover {
+  background: #f3f5fc;
+}
+
 .button-quiet {
   padding: 4px 0;
   border: 0;
@@ -391,6 +403,22 @@ a {
   padding: 10px 24px;
   background: var(--paper);
   border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.topbar .button,
+.topbar .button-outline {
+  padding-block: 4px;
+  font-size: 16px;
+}
+
+.topbar-notice {
+  flex-basis: 100%;
 }
 
 .document-name {
@@ -1206,6 +1234,7 @@ mark {
   color: var(--muted);
 }
 
+.explain-back textarea,
 .help-form textarea {
   display: block;
   width: 100%;
@@ -1219,6 +1248,123 @@ mark {
 
 .help .section-actions {
   margin-top: 14px;
+}
+
+/* Listening, and checking that the part is understood */
+
+.listen {
+  margin-bottom: 20px;
+}
+
+.prose + .listen {
+  margin-top: 16px;
+}
+
+.listen button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 16px 3px 12px;
+  font-size: 16px;
+}
+
+.listen svg {
+  fill: currentColor;
+}
+
+.listen button[data-status="playing"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.listen .notice {
+  margin-top: 10px;
+}
+
+.understanding {
+  margin-top: var(--line);
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.understanding[data-asking] {
+  padding: 16px 20px 20px;
+  border: 0;
+  background: #fff6cf;
+}
+
+.understanding .section-actions {
+  margin-top: 8px;
+}
+
+.course-map button[data-understood] small {
+  color: var(--right);
+}
+
+.explain-back {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: var(--line);
+  padding: 20px;
+  border: 2px solid var(--ink);
+}
+
+.explain-back label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.explain-back .section-actions {
+  margin: 14px 0;
+}
+
+.recording::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--margin);
+}
+
+.feedback {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--rule);
+  line-height: 28px;
+}
+
+.feedback h4 {
+  margin: 0;
+  font-family: var(--title);
+  font-size: 21px;
+  color: #a03b00;
+}
+
+.feedback[data-level="understood"] h4 {
+  color: var(--right);
+}
+
+.feedback-list ul {
+  margin: 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.feedback-list li::marker {
+  color: #d99a00;
+}
+
+.feedback-list[data-kind="correct"] li::marker {
+  color: var(--right);
+}
+
+.feedback-list[data-kind="mistake"] li::marker {
+  color: var(--margin);
 }
 
 /* Questions */
@@ -1673,7 +1819,8 @@ mark {
     max-width: 100%;
   }
 
-  .help-item {
+  .help-item,
+  .explain-back {
     grid-template-columns: minmax(0, 1fr);
     padding: 16px;
   }

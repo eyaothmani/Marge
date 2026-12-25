@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import type { UseSpeechResult } from "../../speech/hooks/useSpeech";
 import type { Help } from "../types/help";
 import { HelpPanel } from "./HelpPanel";
 
@@ -35,11 +36,25 @@ it("sends what blocks the student and shows earlier explanations", () => {
     ask,
   };
 
+  const onClose = vi.fn();
+  const speech: UseSpeechResult = {
+    target: null,
+    status: "idle",
+    error: null,
+    finished: null,
+    play: vi.fn(),
+    pause: vi.fn(),
+    stop: vi.fn(),
+  };
+
   render(
     <HelpPanel
       section={1}
       language="fr"
       help={help}
+      speech={speech}
+      open
+      onClose={onClose}
       onOpenVideo={onOpenVideo}
     />,
   );
@@ -49,7 +64,6 @@ it("sends what blocks the student and shows earlier explanations", () => {
   fireEvent.click(screen.getByText("Voir cette explication en vidéo"));
   expect(onOpenVideo).toHaveBeenCalledWith("help-3");
 
-  fireEvent.click(screen.getByText("Toujours pas clair ? On recommence"));
   fireEvent.change(screen.getByLabelText(/Qu'est-ce qui te bloque/), {
     target: { value: "La division" },
   });
@@ -59,4 +73,5 @@ it("sends what blocks the student and shows earlier explanations", () => {
     kind: "calculation",
     difficulty: "La division",
   });
+  expect(onClose).toHaveBeenCalledOnce();
 });

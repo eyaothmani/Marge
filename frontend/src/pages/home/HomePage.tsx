@@ -124,8 +124,9 @@ export function HomePage({ onOpen }: HomePageProps) {
       )}
 
       <p className="privacy">
-        Le texte de ton cours est envoyé à Google Gemini, qui peut l'utiliser
-        pour améliorer ses produits. N'y dépose rien de confidentiel.
+        Le texte de ton cours, tes questions et tes enregistrements sont envoyés
+        à Google Gemini, qui peut les utiliser pour améliorer ses produits. N'y
+        dépose rien de confidentiel.
       </p>
     </main>
   );

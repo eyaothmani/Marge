@@ -10,6 +10,7 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     File,
+    Form,
     HTTPException,
     Query,
     UploadFile,
@@ -20,6 +21,7 @@ from fastapi.responses import FileResponse
 
 from apps.api.bootstrap import (
     get_ask_document_use_case,
+    get_check_explanation_use_case,
     get_document_extractor,
     get_document_repository,
     get_document_storage,
@@ -27,6 +29,7 @@ from apps.api.bootstrap import (
     get_generate_course_use_case,
     get_make_video_use_case,
     get_process_selection_use_case,
+    get_read_aloud_use_case,
     get_upload_document_use_case,
 )
 from pdf_summarizer.application.course_mapper import course_to_dict
@@ -34,6 +37,7 @@ from pdf_summarizer.application.ports.document_repository import DocumentReposit
 from pdf_summarizer.application.ports.document_storage import DocumentStorage
 from pdf_summarizer.application.ports.pdf_extractor import PdfExtractor
 from pdf_summarizer.application.use_cases.ask_document import AskDocument
+from pdf_summarizer.application.use_cases.check_explanation import CheckExplanation
 from pdf_summarizer.application.use_cases.explain_again import ExplainAgain
 from pdf_summarizer.application.use_cases.generate_course import GenerateCourse
 from pdf_summarizer.application.use_cases.make_video import (
@@ -42,6 +46,7 @@ from pdf_summarizer.application.use_cases.make_video import (
     VideoStatus,
 )
 from pdf_summarizer.application.use_cases.process_selection import ProcessSelection
+from pdf_summarizer.application.use_cases.read_aloud import ReadAloud
 from pdf_summarizer.application.use_cases.upload_document import UploadDocument
 from pdf_summarizer.domain.entities.document import Document
 from pdf_summarizer.domain.entities.help import Help
@@ -53,8 +58,10 @@ from pdf_summarizer.infrastructure.pdf.document_inspector import (
 from pdf_summarizer.presentation.api.v1.schemas.course import (
     CourseLanguage,
     CourseResponse,
+    FeedbackResponse,
     HelpRequest,
     HelpResponse,
+    QuizQuestionResponse,
     SelectionRequest,
     SelectionResponse,
     VideoResponse,
@@ -76,6 +83,7 @@ router = APIRouter(
 )
 
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
+MAX_RECORDING_SIZE = 10 * 1024 * 1024  # 10 MB
 
 Language = Annotated[CourseLanguage, Query()]
 VideoTarget = Annotated[
@@ -83,6 +91,14 @@ VideoTarget = Annotated[
     Query(
         pattern=r"^(course|section-\d{1,3}|help-\d{1,4})$",
         description="course, section-{index} or help-{number}",
+    ),
+]
+
+SpeechTarget = Annotated[
+    str,
+    Query(
+        pattern=r"^(summary|section-\d{1,3}|help-\d{1,4})$",
+        description="summary, section-{index} or help-{number}",
     ),
 ]
 
@@ -211,6 +227,17 @@ def generate_course(
     return CourseResponse.model_validate(course_to_dict(course))
 
 
+@router.post("/{document_id}/quiz", response_model=list[QuizQuestionResponse])
+def open_quiz(
+    document_id: UUID,
+    language: Language = CourseLanguage.FRENCH,
+    use_case: GenerateCourse = Depends(get_generate_course_use_case),
+) -> list[QuizQuestionResponse]:
+    """Return the quiz, written the first time it is needed."""
+    quiz = use_case.quiz(document_id, language.to_domain())
+    return [QuizQuestionResponse.model_validate(asdict(question)) for question in quiz]
+
+
 @router.get("/{document_id}/help", response_model=list[HelpResponse])
 def list_help(
     document_id: UUID,
@@ -239,6 +266,51 @@ def explain_again(
             request.difficulty,
         )
     )
+
+
+@router.post("/{document_id}/speech", status_code=status.HTTP_204_NO_CONTENT)
+def prepare_speech(
+    document_id: UUID,
+    target: SpeechTarget,
+    language: Language = CourseLanguage.FRENCH,
+    use_case: ReadAloud = Depends(get_read_aloud_use_case),
+) -> None:
+    """Record a part of the course, unless it was already recorded."""
+    use_case.prepare(document_id, language.to_domain(), target)
+
+
+@router.get("/{document_id}/speech")
+def get_speech(
+    document_id: UUID,
+    target: SpeechTarget,
+    language: Language = CourseLanguage.FRENCH,
+    use_case: ReadAloud = Depends(get_read_aloud_use_case),
+) -> FileResponse:
+    path = use_case.path(document_id, language.to_domain(), target)
+
+    if not path.is_file():
+        raise DocumentNotFoundError("This part has not been recorded yet.")
+
+    return FileResponse(path, media_type="audio/mpeg")
+
+
+@router.post("/{document_id}/explanation", response_model=FeedbackResponse)
+def check_explanation(
+    document_id: UUID,
+    section_index: Annotated[int, Form(ge=0)],
+    language: Annotated[CourseLanguage, Form()] = CourseLanguage.FRENCH,
+    text: Annotated[str, Form(max_length=4000)] = "",
+    recording: Annotated[UploadFile | None, File()] = None,
+    use_case: CheckExplanation = Depends(get_check_explanation_use_case),
+) -> FeedbackResponse:
+    """Compare the explanation of a student, written or recorded, with the lesson."""
+    audio = recording.file.read(MAX_RECORDING_SIZE + 1) if recording else None
+
+    if audio and len(audio) > MAX_RECORDING_SIZE:
+        raise HTTPException(status_code=413, detail="Cet enregistrement est trop long.")
+
+    feedback = use_case.execute(document_id, language.to_domain(), section_index, text, audio)
+    return FeedbackResponse.model_validate(asdict(feedback))
 
 
 @router.post(

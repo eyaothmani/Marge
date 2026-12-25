@@ -56,6 +56,14 @@ WORDS = {
         "quiz_voice": "Your turn.",
         "answer": "The right answer:",
     },
+    DocumentLanguage.TUNISIAN: {
+        "plan": "Chnowa bech na9raw",
+        "recap": "Lezem tetfakkar",
+        "recap_voice": "Hayya nraj3ou l mohem.",
+        "quiz": "Dawrek tawa",
+        "quiz_voice": "Dawrek tawa.",
+        "answer": "L ijeba s7i7a :",
+    },
 }
 
 
@@ -104,10 +112,12 @@ class NotebookVideoRenderer(VideoRenderer):
         work: Path,
         on_progress: ProgressCallback,
     ) -> list[float]:
+        spoken = self._speech.prepare([scene.narration for scene in scenes], language)
+
         def speak(index: int) -> Path:
             raw = work / f"voice-{index}.mp3"
             sound = work / f"voice-{index}.wav"
-            self._speech.synthesize(scenes[index].narration, language, raw)
+            self._speech.synthesize(spoken[index], language, raw)
             _ffmpeg("-i", str(raw), "-ar", str(SAMPLE_RATE), "-ac", "1", "-sample_fmt", "s16",
                     str(sound))  # fmt: skip
             return sound

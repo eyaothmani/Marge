@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 from pdf_summarizer.domain.entities.chunk import Chunk
 from pdf_summarizer.domain.entities.course import Course, CourseSection, QuizQuestion
+from pdf_summarizer.domain.entities.feedback import Feedback
 from pdf_summarizer.domain.entities.help import HelpKind
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
 
@@ -42,4 +43,25 @@ class CourseGenerator(ABC):
         self, sections: list[CourseSection], language: DocumentLanguage
     ) -> list[CourseSection]:
         """Return the same sections with the introduction and the beats of their video."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def write_speech(self, text: str, language: DocumentLanguage) -> str:
+        """Turn a written lesson into what a teacher would say, ready for the voice."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def to_arabic_letters(self, texts: list[str]) -> list[str]:
+        """Rewrite Derja from Latin to Arabic letters, without changing the words."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def check_explanation(
+        self,
+        section: CourseSection,
+        text: str,
+        audio: bytes | None,
+        language: DocumentLanguage,
+    ) -> Feedback:
+        """Compare what a student wrote, or said in an MP3, with the lesson."""
         raise NotImplementedError

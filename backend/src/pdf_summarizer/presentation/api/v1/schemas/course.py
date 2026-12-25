@@ -4,6 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from pdf_summarizer.domain.entities.feedback import UnderstandingLevel
 from pdf_summarizer.domain.entities.help import HelpKind
 from pdf_summarizer.domain.entities.visual import VisualType
 from pdf_summarizer.domain.value_objects.action import Action
@@ -15,6 +16,7 @@ class CourseLanguage(StrEnum):
 
     FRENCH = "fr"
     ENGLISH = "en"
+    TUNISIAN = "tn"
 
     def to_domain(self) -> DocumentLanguage:
         return DocumentLanguage(self.value)
@@ -82,6 +84,21 @@ class HelpResponse(BaseModel):
     kind: HelpKind
     difficulty: str
     content: SectionResponse
+
+
+class MistakeResponse(BaseModel):
+    said: str
+    correction: str
+
+
+class FeedbackResponse(BaseModel):
+    transcript: str
+    level: UnderstandingLevel
+    message: str
+    correct: list[str]
+    missing: list[str]
+    mistakes: list[MistakeResponse]
+    question: str
 
 
 class SelectionRequest(BaseModel):

@@ -9,7 +9,7 @@ import { QuizPanel } from "./QuizPanel";
 interface QuizTabProps {
   documentId: string;
   language: Language;
-  /** The quiz is only asked for once the student opens the tab. */
+  /** The quiz is prepared while the student reads; the tab only shows it. */
   opened: boolean;
   onExplain: (question: QuizQuestion) => void;
 }
@@ -23,13 +23,18 @@ export function QuizTab({
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [wanted, setWanted] = useState(opened);
+  const [wasOpened, setWasOpened] = useState(opened);
 
-  // Leaving the tab must not cancel a quiz that is being written.
-  if (opened && !wanted) setWanted(true);
+  // Preparing it early may have failed (quota, network): opening the tab tries again.
+  if (opened !== wasOpened) {
+    setWasOpened(opened);
+    if (opened && error) {
+      setError(null);
+      setAttempt(attempt + 1);
+    }
+  }
 
   useEffect(() => {
-    if (!wanted) return;
     let active = true;
 
     openQuiz(documentId, language).then(
@@ -40,7 +45,7 @@ export function QuizTab({
     return () => {
       active = false;
     };
-  }, [documentId, language, wanted, attempt]);
+  }, [documentId, language, attempt]);
 
   if (questions) {
     return (

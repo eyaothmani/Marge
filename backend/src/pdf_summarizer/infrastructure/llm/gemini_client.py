@@ -62,7 +62,11 @@ class GeminiClient(TextGenerator):
         return self._call(prompt, self._config(ANSWER_TIMEOUT_MS))
 
     def generate_json(
-        self, prompt: str, schema: dict[str, Any], timeout: int = COURSE_TIMEOUT_MS
+        self,
+        prompt: str,
+        schema: dict[str, Any],
+        timeout: int = COURSE_TIMEOUT_MS,
+        audio: bytes | None = None,
     ) -> dict[str, Any]:
         text = self._call(
             prompt,
@@ -71,6 +75,7 @@ class GeminiClient(TextGenerator):
                 response_mime_type="application/json",
                 response_json_schema=schema,
             ),
+            audio,
         )
 
         try:
@@ -92,9 +97,16 @@ class GeminiClient(TextGenerator):
             **options,
         )
 
-    def _call(self, prompt: str, config: types.GenerateContentConfig) -> str:
+    def _call(
+        self, prompt: str, config: types.GenerateContentConfig, audio: bytes | None = None
+    ) -> str:
         if not prompt.strip():
             raise ValueError("Prompt cannot be empty.")
+
+        contents: Any = prompt
+
+        if audio is not None:
+            contents = [types.Part.from_bytes(data=audio, mime_type="audio/mp3"), prompt]
 
         client = self._get_client()
         failure: Exception | None = None
@@ -105,7 +117,7 @@ class GeminiClient(TextGenerator):
                 started = time.perf_counter()
                 try:
                     response = client.models.generate_content(
-                        model=model, contents=prompt, config=config
+                        model=model, contents=contents, config=config
                     )
                 except errors.APIError as exc:
                     failure = exc

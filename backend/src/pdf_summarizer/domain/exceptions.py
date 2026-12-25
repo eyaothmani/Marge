@@ -10,5 +10,9 @@ class InvalidDocumentError(DomainError):
     pass
 
 
+class InvalidExplanationError(DomainError):
+    pass
+
+
 class UnsupportedActionError(DomainError):
     pass

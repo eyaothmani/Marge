@@ -50,6 +50,10 @@ export function App() {
         setNewDocumentId(null);
         open(route.documentId, language);
       }}
+      onNewCourse={(documentId) => {
+        setNewDocumentId(documentId);
+        open(documentId, route.language);
+      }}
       onClose={() => {
         window.location.hash = "/";
       }}

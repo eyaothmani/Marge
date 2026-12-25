@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from "../language";
+import { htmlLang, LANGUAGES, type Language } from "../language";
 
 interface LanguageSwitchProps {
   legend: string;
@@ -23,7 +23,7 @@ export function LanguageSwitch({
             checked={value === language.value}
             onChange={() => onChange(language.value)}
           />
-          <span lang={language.value}>{language.label}</span>
+          <span lang={htmlLang(language.value)}>{language.label}</span>
         </label>
       ))}
     </fieldset>

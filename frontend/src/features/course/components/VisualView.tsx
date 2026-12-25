@@ -1,8 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Language } from "../../../shared/language";
+import { htmlLang, type Language } from "../../../shared/language";
 import { keepTogether } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/Icon";
 import type { Visual } from "../types/course";
+
+const AGAIN: Record<Language, string> = {
+  fr: "Puis on recommence",
+  en: "Then it starts again",
+  tn: "W n3awdou mel awel",
+};
 
 interface VisualViewProps {
   visual: Visual;
@@ -11,7 +17,10 @@ interface VisualViewProps {
 
 export function VisualView({ visual, language }: VisualViewProps) {
   return (
-    <figure className={`visual visual-${visual.type}`} lang={language}>
+    <figure
+      className={`visual visual-${visual.type}`}
+      lang={htmlLang(language)}
+    >
       {draw(visual, language)}
     </figure>
   );
@@ -60,9 +69,7 @@ function draw({ type, items, caption }: Visual, language: Language): ReactNode {
           {type === "cycle" && (
             <p className="visual-return">
               <Icon name="repeat" size={22} />
-              {language === "fr"
-                ? "Puis on recommence"
-                : "Then it starts again"}
+              {AGAIN[language]}
             </p>
           )}
         </>
@@ -99,7 +106,8 @@ function draw({ type, items, caption }: Visual, language: Language): ReactNode {
                 data-largest={item.value === largest || undefined}
                 style={{ "--share": item.value / largest } as CSSProperties}
               >
-                {item.value.toLocaleString(language)} {caption}
+                {item.value.toLocaleString(language === "en" ? "en" : "fr")}{" "}
+                {caption}
               </span>
             </li>
           ))}

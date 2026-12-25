@@ -23,10 +23,11 @@ import {
   ACTION_LABELS,
   type SelectionAction,
 } from "../../features/selection/types/selection";
+import { useSpeech } from "../../features/speech/hooks/useSpeech";
 import { VideoPanel } from "../../features/video/components/VideoPanel";
 import type { VideoTarget } from "../../features/video/types/video";
 import { errorMessage } from "../../shared/api/errors";
-import type { Language } from "../../shared/language";
+import { languageName, type Language } from "../../shared/language";
 import { LanguageSwitch } from "../../shared/ui/LanguageSwitch";
 import { Waiting } from "../../shared/ui/Waiting";
 
@@ -68,6 +69,7 @@ export function DocumentPage({
   const { state, generate } = useCourse(documentId, language, isNew);
   const rag = useRag(documentId);
   const help = useHelp(documentId, language);
+  const speech = useSpeech(documentId, language);
 
   useEffect(() => {
     let active = true;
@@ -148,8 +150,7 @@ export function DocumentPage({
         return (
           <div className="panel-message">
             <h2>
-              Ce cours n'est pas encore expliqué en{" "}
-              {language === "fr" ? "français" : "anglais"}
+              Ce cours n'est pas encore expliqué en {languageName(language)}
             </h2>
             <button
               type="button"
@@ -181,11 +182,14 @@ export function DocumentPage({
     course: withCourse((course) => (
       <CourseView
         key={language}
+        documentId={documentId}
+        speech={speech}
         help={help}
         course={course}
         language={language}
         onOpenPage={openPage}
         onOpenVideo={(target) => {
+          speech.stop();
           setVideoTarget(target);
           setTab("video");
         }}

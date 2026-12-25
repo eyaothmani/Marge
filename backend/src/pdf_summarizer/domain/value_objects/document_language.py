@@ -7,3 +7,4 @@ class DocumentLanguage(StrEnum):
     ENGLISH = "en"
     FRENCH = "fr"
     ARABIC = "ar"
+    TUNISIAN = "tn"

@@ -1,6 +1,6 @@
 # Marge
 
-Dépose ton cours, Marge te le réexplique : partie par partie, en français ou en anglais, avec un schéma, un exemple, un quiz et une vidéo où une prof dessine dans ton cahier.
+Dépose ton cours, Marge te le réexplique : partie par partie, en français, en anglais ou en derja, avec un schéma, un exemple, un quiz et une vidéo où une prof dessine dans ton cahier.
 
 [![Voir la démo](docs/cours.jpg)](docs/demo.mp4)
 
@@ -20,10 +20,11 @@ Dépose ton cours, Marge te le réexplique : partie par partie, en français ou 
 | Fait | Schémas de calcul recomptés par le serveur : une égalité fausse n'est pas montrée |
 | Fait | Questions sur le document : lu en entier s'il est court, par recherche (embeddings, FAISS) s'il est long |
 | Fait | Sélection d'un passage : expliquer, donner un exemple, résumer |
+| Fait | Lecture à voix haute du résumé et de chaque partie, en français, en anglais ou en derja tunisienne |
+| Fait | « Explique avec tes mots » : l'étudiant écrit ou parle, la prof dit ce qui est juste, oublié ou faux |
 | Fait | Quiz corrigé |
 | Fait | Vidéo dans un cahier : une prof animée, un dessin par idée, récapitulatif, question, sous-titres et chapitres |
 | Prévu | PDF scannés (OCR) |
-| Prévu | Darija |
 
 ## Services gratuits utilisés
 
@@ -41,7 +42,8 @@ Icônes, polices et voix de la démo : voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY
 ## Architecture
 
 ```
-PDF / PPTX → texte par page ─┬→ Gemini → cours + quiz + script → cahier animé + voix → vidéo
+PDF / PPTX → texte par page ─┬→ Gemini → cours ─┬→ quiz (en arrière-plan)
+                             │                   └→ script (à la demande) → cahier animé + voix → vidéo
                              ├→ document court : Gemini → réponse + pages
                              └→ document long : chunks → embeddings → FAISS → Gemini → réponse + pages
 ```

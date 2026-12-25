@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from apps.api.settings import get_settings
 from pdf_summarizer.application.use_cases.ask_document import AskDocument
+from pdf_summarizer.application.use_cases.check_explanation import CheckExplanation
 from pdf_summarizer.application.use_cases.ensure_document_indexed import (
     EnsureDocumentIndexed,
 )
@@ -19,6 +20,7 @@ from pdf_summarizer.application.use_cases.index_document_for_rag import (
 )
 from pdf_summarizer.application.use_cases.make_video import MakeVideo
 from pdf_summarizer.application.use_cases.process_selection import ProcessSelection
+from pdf_summarizer.application.use_cases.read_aloud import ReadAloud
 from pdf_summarizer.application.use_cases.upload_document import UploadDocument
 from pdf_summarizer.domain.services.document_validator import DocumentValidator
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
@@ -46,9 +48,13 @@ from pdf_summarizer.infrastructure.persistence.json_help_repository import (
 from pdf_summarizer.infrastructure.persistence.local_document_storage import (
     LocalDocumentStorage,
 )
+from pdf_summarizer.infrastructure.speech.derja_speech_synthesizer import (
+    DerjaSpeechSynthesizer,
+)
 from pdf_summarizer.infrastructure.speech.edge_speech_synthesizer import (
     EdgeSpeechSynthesizer,
 )
+from pdf_summarizer.infrastructure.speech.ffmpeg_audio_converter import FfmpegAudioConverter
 from pdf_summarizer.infrastructure.video.notebook_video_renderer import (
     NotebookVideoRenderer,
 )
@@ -200,6 +206,7 @@ def get_generate_course_use_case() -> GenerateCourse:
         extractor=get_document_extractor(),
         course_repository=get_course_repository(),
         course_generator=GeminiCourseGenerator(get_gemini_client()),
+        quiz_writer=GeminiCourseGenerator(get_quick_gemini_client()),
     )
 
 
@@ -211,7 +218,7 @@ def get_explain_again_use_case() -> ExplainAgain:
         extractor=get_document_extractor(),
         course_repository=get_course_repository(),
         help_repository=get_help_repository(),
-        course_generator=GeminiCourseGenerator(get_gemini_client()),
+        course_generator=GeminiCourseGenerator(get_quick_gemini_client()),
     )
 
 
@@ -221,19 +228,49 @@ def get_process_selection_use_case() -> ProcessSelection:
 
 
 @singleton
+def get_speech_synthesizer() -> DerjaSpeechSynthesizer:
+    settings = get_settings()
+
+    return DerjaSpeechSynthesizer(
+        EdgeSpeechSynthesizer(
+            {
+                DocumentLanguage.FRENCH: settings.voice_fr,
+                DocumentLanguage.ENGLISH: settings.voice_en,
+                DocumentLanguage.TUNISIAN: settings.voice_tn,
+            }
+        ),
+        GeminiCourseGenerator(get_quick_gemini_client()),
+    )
+
+
+@singleton
+def get_read_aloud_use_case() -> ReadAloud:
+    return ReadAloud(
+        course_repository=get_course_repository(),
+        help_repository=get_help_repository(),
+        course_generator=GeminiCourseGenerator(get_quick_gemini_client()),
+        speech=get_speech_synthesizer(),
+        base_dir=get_settings().storage_dir,
+    )
+
+
+@singleton
+def get_check_explanation_use_case() -> CheckExplanation:
+    return CheckExplanation(
+        course_repository=get_course_repository(),
+        course_generator=GeminiCourseGenerator(get_quick_gemini_client()),
+        audio_converter=FfmpegAudioConverter(),
+    )
+
+
+@singleton
 def get_make_video_use_case() -> MakeVideo:
     settings = get_settings()
 
     return MakeVideo(
         course_repository=get_course_repository(),
         help_repository=get_help_repository(),
-        renderer=NotebookVideoRenderer(
-            EdgeSpeechSynthesizer(
-                {
-                    DocumentLanguage.FRENCH: settings.voice_fr,
-                    DocumentLanguage.ENGLISH: settings.voice_en,
-                }
-            )
-        ),
+        course_generator=GeminiCourseGenerator(get_gemini_client()),
+        renderer=NotebookVideoRenderer(get_speech_synthesizer()),
         base_dir=settings.storage_dir,
     )

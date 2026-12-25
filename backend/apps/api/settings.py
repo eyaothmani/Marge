@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     embedding_dimension: int = 384
     voice_fr: str = "fr-FR-DeniseNeural"
     voice_en: str = "en-US-AriaNeural"
+    voice_tn: str = "ar-TN-ReemNeural"
     storage_dir: str = "storage/documents"
 
     @property

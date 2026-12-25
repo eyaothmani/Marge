@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { Language } from "../../../shared/language";
+import { htmlLang, type Language } from "../../../shared/language";
 import { Teacher } from "../../../shared/ui/Teacher";
 import { Waiting } from "../../../shared/ui/Waiting";
 import type { CourseSection } from "../../course/types/course";
@@ -91,8 +91,8 @@ function VideoPlayer({ documentId, language, target }: VideoPlayerProps) {
           <track
             default
             kind="subtitles"
-            srcLang={language}
-            label={language === "fr" ? "Français" : "English"}
+            srcLang={htmlLang(language)}
+            label="Sous-titres"
             src={urls.subtitles}
           />
         </video>
@@ -108,7 +108,7 @@ function VideoPlayer({ documentId, language, target }: VideoPlayerProps) {
                     onClick={() => openChapter(chapter.start)}
                   >
                     <span>{formatTime(chapter.start)}</span>
-                    <span lang={language}>{chapter.title}</span>
+                    <span lang={htmlLang(language)}>{chapter.title}</span>
                   </button>
                 </li>
               ))}
