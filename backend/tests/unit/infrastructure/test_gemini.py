@@ -1,7 +1,9 @@
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
+import httpx
 import pytest
 from google.genai import errors
 
@@ -73,6 +75,13 @@ def test_server_error_is_retried_on_the_same_model() -> None:
     assert used_models(sdk) == ["first", "first"]
 
 
+def test_slow_model_is_not_tried_twice() -> None:
+    client, sdk = create_client(httpx.ReadTimeout("slow"), "Bonjour")
+
+    assert client.generate("Salue") == "Bonjour"
+    assert used_models(sdk) == ["first", "second"]
+
+
 def test_rejected_key_is_not_retried() -> None:
     client, sdk = create_client(api_error(400, "API key not valid"))
 
@@ -104,7 +113,7 @@ def test_course_generator_builds_course(course_data: dict) -> None:
 
 
 def test_course_generator_reports_incomplete_course(course_data: dict) -> None:
-    del course_data["sections"][0]["beats"]
+    del course_data["sections"][0]["explanation"]
     client = MagicMock()
     client.generate_json.return_value = course_data
     page = Chunk(uuid4(), uuid4(), "Texte", 1, 0)
@@ -170,3 +179,21 @@ def test_wrong_calculation_is_left_out_of_the_course(course_data: dict) -> None:
     course = GeminiCourseGenerator(client).generate([page], 2, DocumentLanguage.FRENCH)
 
     assert course.sections[0].visual.type is VisualType.FOCUS
+
+
+def test_script_and_quiz_are_written_from_the_lesson(course_data: dict, course: Course) -> None:
+    client = MagicMock()
+    client.generate_json.side_effect = [
+        {"parts": course_data["sections"]},
+        {"quiz": [{**course_data["quiz"][0], "section_index": 9}]},
+        {"parts": course_data["sections"][:1]},
+    ]
+    generator = GeminiCourseGenerator(client)
+    bare = [replace(item, introduction="", beats=()) for item in course.sections]
+
+    assert generator.write_script(bare, DocumentLanguage.FRENCH) == list(course.sections)
+    assert generator.write_quiz(course, DocumentLanguage.FRENCH)[0].section_index == 1
+    assert "[Part 1] Les échanges de gaz" in client.generate_json.call_args.args[0]
+
+    with pytest.raises(AIServiceError):
+        generator.write_script(bare, DocumentLanguage.FRENCH)

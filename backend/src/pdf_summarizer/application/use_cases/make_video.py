@@ -11,10 +11,11 @@ from threading import Lock
 from typing import Any
 from uuid import UUID
 
+from pdf_summarizer.application.ports.course_generator import CourseGenerator
 from pdf_summarizer.application.ports.course_repository import CourseRepository
 from pdf_summarizer.application.ports.help_repository import HelpRepository
 from pdf_summarizer.application.ports.video_renderer import VideoRenderer
-from pdf_summarizer.domain.entities.course import Course
+from pdf_summarizer.domain.entities.course import Course, CourseSection
 from pdf_summarizer.domain.exceptions import DocumentNotFoundError
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
 from pdf_summarizer.shared.errors import ApplicationError
@@ -43,11 +44,13 @@ class MakeVideo:
         self,
         course_repository: CourseRepository,
         help_repository: HelpRepository,
+        course_generator: CourseGenerator,
         renderer: VideoRenderer,
         base_dir: str = "storage/documents",
     ) -> None:
         self._course_repository = course_repository
         self._help_repository = help_repository
+        self._course_generator = course_generator
         self._renderer = renderer
         self._base_dir = Path(base_dir)
         self._jobs: dict[Path, VideoJob] = {}
@@ -112,7 +115,8 @@ class MakeVideo:
             try:
                 shutil.rmtree(draft, ignore_errors=True)
                 draft.mkdir(parents=True)
-                self._renderer.render(course, section_index, language, draft, on_progress)
+                scripted = self._with_script(document_id, language, target, course, section_index)
+                self._renderer.render(scripted, section_index, language, draft, on_progress)
                 shutil.rmtree(folder, ignore_errors=True)
                 draft.rename(folder)
                 job.status = VideoStatus.READY
@@ -129,6 +133,45 @@ class MakeVideo:
         self._executor.submit(run)
 
         return job
+
+    def _with_script(
+        self,
+        document_id: UUID,
+        language: DocumentLanguage,
+        target: str,
+        course: Course,
+        section_index: int | None,
+    ) -> Course:
+        """Write the missing scripts and keep them, so that the next video starts at once."""
+        wanted = range(len(course.sections)) if section_index is None else [section_index]
+        missing = [index for index in wanted if not course.sections[index].beats]
+
+        if not missing:
+            return course
+
+        written = dict(
+            zip(
+                missing,
+                self._course_generator.write_script(
+                    [course.sections[index] for index in missing], language
+                ),
+                strict=True,
+            )
+        )
+
+        if target.startswith("help-"):
+            for item in self._help_repository.list_all(document_id, language):
+                if target == f"help-{item.number}":
+                    content = written[item.section_index]
+                    self._help_repository.replace(
+                        document_id, language, replace(item, content=content)
+                    )
+            return _insert(course, written)
+
+        self._course_repository.update(
+            document_id, language, lambda current: _insert(current, written)
+        )
+        return _insert(course, written)
 
     def _resolve(
         self, document_id: UUID, language: DocumentLanguage, target: str
@@ -155,3 +198,12 @@ class MakeVideo:
                     return replace(course, sections=tuple(sections)), item.section_index
 
         raise DocumentNotFoundError("Section not found.")
+
+
+def _insert(course: Course, written: dict[int, CourseSection]) -> Course:
+    return replace(
+        course,
+        sections=tuple(
+            written.get(index, section) for index, section in enumerate(course.sections)
+        ),
+    )

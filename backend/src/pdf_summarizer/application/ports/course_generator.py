@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 
 from pdf_summarizer.domain.entities.chunk import Chunk
-from pdf_summarizer.domain.entities.course import Course, CourseSection
+from pdf_summarizer.domain.entities.course import Course, CourseSection, QuizQuestion
 from pdf_summarizer.domain.entities.help import HelpKind
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
 
@@ -31,4 +31,15 @@ class CourseGenerator(ABC):
         language: DocumentLanguage,
     ) -> CourseSection:
         """Explain a section differently from `section` and from every `previous` attempt."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def write_quiz(self, course: Course, language: DocumentLanguage) -> tuple[QuizQuestion, ...]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def write_script(
+        self, sections: list[CourseSection], language: DocumentLanguage
+    ) -> list[CourseSection]:
+        """Return the same sections with the introduction and the beats of their video."""
         raise NotImplementedError

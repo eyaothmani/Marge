@@ -23,7 +23,6 @@ from apps.api.bootstrap import (
     get_document_extractor,
     get_document_repository,
     get_document_storage,
-    get_ensure_document_indexed,
     get_explain_again_use_case,
     get_generate_course_use_case,
     get_make_video_use_case,
@@ -35,9 +34,6 @@ from pdf_summarizer.application.ports.document_repository import DocumentReposit
 from pdf_summarizer.application.ports.document_storage import DocumentStorage
 from pdf_summarizer.application.ports.pdf_extractor import PdfExtractor
 from pdf_summarizer.application.use_cases.ask_document import AskDocument
-from pdf_summarizer.application.use_cases.ensure_document_indexed import (
-    EnsureDocumentIndexed,
-)
 from pdf_summarizer.application.use_cases.explain_again import ExplainAgain
 from pdf_summarizer.application.use_cases.generate_course import GenerateCourse
 from pdf_summarizer.application.use_cases.make_video import (
@@ -107,7 +103,7 @@ async def upload_document(
     background: BackgroundTasks,
     file: UploadFile = File(...),
     use_case: UploadDocument = Depends(get_upload_document_use_case),
-    ensure_indexed: EnsureDocumentIndexed = Depends(get_ensure_document_indexed),
+    questions: AskDocument = Depends(get_ask_document_use_case),
 ) -> UploadDocumentResponse:
     filename = file.filename or ""
 
@@ -149,7 +145,7 @@ async def upload_document(
         page_count=info.page_count,
     )
 
-    background.add_task(_prepare_questions, ensure_indexed, document.id)
+    background.add_task(_prepare_questions, questions, document.id)
 
     return _to_response(document)
 
@@ -363,10 +359,10 @@ def _require(repository: DocumentRepository, document_id: UUID) -> Document:
     return document
 
 
-def _prepare_questions(ensure_indexed: EnsureDocumentIndexed, document_id: UUID) -> None:
-    """Index ahead of the first question. A failure here is retried when one is asked."""
+def _prepare_questions(questions: AskDocument, document_id: UUID) -> None:
+    """Index a long document early. A failure here is retried when a question is asked."""
     try:
-        ensure_indexed.execute(document_id)
+        questions.prepare(document_id)
     except Exception:
         logger.exception("Background indexing failed")
 

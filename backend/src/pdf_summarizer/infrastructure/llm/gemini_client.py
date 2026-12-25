@@ -16,9 +16,21 @@ from pdf_summarizer.shared.errors import (
     AIServiceError,
 )
 
+try:
+    # Recent versions of the Google SDK send their requests with httpx2 when it is present.
+    import httpx2
+except ImportError:
+    TIMEOUTS: tuple[type[Exception], ...] = (httpx.TimeoutException,)
+    NETWORK_ERRORS: tuple[type[Exception], ...] = (httpx.HTTPError,)
+else:
+    TIMEOUTS = (httpx.TimeoutException, httpx2.TimeoutException)
+    NETWORK_ERRORS = (httpx.HTTPError, httpx2.HTTPError)
+
 logger = logging.getLogger(__name__)
 
-TIMEOUT_MS = 180_000
+# A whole course is long to write; an answer is not. Beyond this, the next model is tried.
+COURSE_TIMEOUT_MS = 180_000
+ANSWER_TIMEOUT_MS = 45_000
 RETRY_DELAY_SECONDS = 2.0
 
 
@@ -35,6 +47,7 @@ class GeminiClient(TextGenerator):
         models: list[str],
         client: Any | None = None,
         retry_delay: float = RETRY_DELAY_SECONDS,
+        thinking: str = "low",
     ) -> None:
         if not models:
             raise ValueError("At least one model is required.")
@@ -43,15 +56,18 @@ class GeminiClient(TextGenerator):
         self._models = models
         self._client = client
         self._retry_delay = retry_delay
+        self._thinking = types.ThinkingConfig(thinking_level=types.ThinkingLevel(thinking.upper()))
 
     def generate(self, prompt: str) -> str:
-        return self._call(prompt, types.GenerateContentConfig(temperature=0.3))
+        return self._call(prompt, self._config(ANSWER_TIMEOUT_MS))
 
-    def generate_json(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def generate_json(
+        self, prompt: str, schema: dict[str, Any], timeout: int = COURSE_TIMEOUT_MS
+    ) -> dict[str, Any]:
         text = self._call(
             prompt,
-            types.GenerateContentConfig(
-                temperature=0.3,
+            self._config(
+                timeout,
                 response_mime_type="application/json",
                 response_json_schema=schema,
             ),
@@ -69,6 +85,13 @@ class GeminiClient(TextGenerator):
 
         return data
 
+    def _config(self, timeout: int, **options: Any) -> types.GenerateContentConfig:
+        return types.GenerateContentConfig(
+            thinking_config=self._thinking,
+            http_options=types.HttpOptions(timeout=timeout),
+            **options,
+        )
+
     def _call(self, prompt: str, config: types.GenerateContentConfig) -> str:
         if not prompt.strip():
             raise ValueError("Prompt cannot be empty.")
@@ -79,6 +102,7 @@ class GeminiClient(TextGenerator):
 
         for model in self._models:
             for attempt in range(2):
+                started = time.perf_counter()
                 try:
                     response = client.models.generate_content(
                         model=model, contents=prompt, config=config
@@ -98,13 +122,20 @@ class GeminiClient(TextGenerator):
 
                     if exc.code < 500:
                         break
-                except httpx.HTTPError as exc:
+                except TIMEOUTS as exc:
+                    # Waiting as long a second time would not help: try the next model.
+                    failure = exc
+                    logger.warning("Gemini %s was too slow", model)
+                    break
+                except NETWORK_ERRORS as exc:
                     failure = exc
                     logger.warning("Gemini %s unreachable: %r", model, exc)
                 else:
                     text = (response.text or "").strip()
 
                     if text:
+                        seconds = time.perf_counter() - started
+                        logger.info("Gemini %s answered in %.1f s", model, seconds)
                         return text
 
                     failure = AIServiceError("empty answer")
@@ -119,7 +150,7 @@ class GeminiClient(TextGenerator):
             ) from failure
 
         raise AIServiceError(
-            "Gemini n'a pas répondu. Vérifie ta connexion internet puis réessaie."
+            "Gemini n'a pas répondu à temps. Vérifie ta connexion internet puis réessaie."
         ) from failure
 
     def _get_client(self) -> Any:
@@ -130,9 +161,6 @@ class GeminiClient(TextGenerator):
                     "puis relance le serveur."
                 )
 
-            self._client = genai.Client(
-                api_key=self._api_key,
-                http_options=types.HttpOptions(timeout=TIMEOUT_MS),
-            )
+            self._client = genai.Client(api_key=self._api_key)
 
         return self._client

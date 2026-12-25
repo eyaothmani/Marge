@@ -10,12 +10,13 @@ import { useCourse } from "../../features/course/hooks/useCourse";
 import type { Course, QuizQuestion } from "../../features/course/types/course";
 import { getDocument } from "../../features/documents/api/documentsApi";
 import { DocumentPane } from "../../features/documents/components/DocumentPane";
+import { NewCourseButton } from "../../features/documents/components/NewCourseButton";
 import type {
   DocumentSummary,
   PageTarget,
 } from "../../features/documents/types/document";
 import { useHelp } from "../../features/help/hooks/useHelp";
-import { QuizPanel } from "../../features/quiz/components/QuizPanel";
+import { QuizTab } from "../../features/quiz/components/QuizTab";
 import { QuestionPanel, useRag } from "../../features/rag";
 import { processSelection } from "../../features/selection/api/selectionApi";
 import {
@@ -45,6 +46,8 @@ interface DocumentPageProps {
   /** Just uploaded: the explanation starts by itself. */
   isNew: boolean;
   onLanguageChange: (language: Language) => void;
+  /** Another course was just uploaded from this page. */
+  onNewCourse: (documentId: string) => void;
   onClose: () => void;
 }
 
@@ -53,10 +56,12 @@ export function DocumentPage({
   language,
   isNew,
   onLanguageChange,
+  onNewCourse,
   onClose,
 }: DocumentPageProps) {
   const [document, setDocument] = useState<DocumentSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("course");
   const [pageTarget, setPageTarget] = useState<PageTarget | null>(null);
   const [videoTarget, setVideoTarget] = useState<VideoTarget>("course");
@@ -197,17 +202,12 @@ export function DocumentPage({
       />
     )),
     questions: <QuestionPanel rag={rag} onOpenPage={openPage} />,
-    quiz: withCourse((course) => (
-      <QuizPanel
+    quiz: withCourse(() => (
+      <QuizTab
         key={language}
-        questions={course.quiz.map((question) => ({
-          ...question,
-          section_index: Math.min(
-            question.section_index,
-            course.sections.length - 1,
-          ),
-        }))}
+        documentId={documentId}
         language={language}
+        opened={tab === "quiz"}
         onExplain={explainQuestion}
       />
     )),
@@ -231,6 +231,17 @@ export function DocumentPage({
             onLanguageChange(next);
           }}
         />
+        <nav className="topbar-actions" aria-label="Cours">
+          <button type="button" className="button-outline" onClick={onClose}>
+            Mes cours
+          </button>
+          <NewCourseButton onUploaded={onNewCourse} onError={setUploadError} />
+        </nav>
+        {uploadError && (
+          <p className="notice topbar-notice" role="alert">
+            {uploadError}
+          </p>
+        )}
       </header>
 
       <div className="tabs" role="tablist" aria-label="Contenu du cours">

@@ -1,4 +1,5 @@
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -21,6 +22,9 @@ from pdf_summarizer.domain.entities.document import Document
 from pdf_summarizer.domain.entities.help import Help, HelpKind
 from pdf_summarizer.domain.exceptions import DocumentNotFoundError
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
+from pdf_summarizer.infrastructure.persistence.json_course_repository import (
+    JsonCourseRepository,
+)
 from pdf_summarizer.shared.errors import VideoRenderError
 
 FRENCH = DocumentLanguage.FRENCH
@@ -79,7 +83,7 @@ def test_video_is_rendered_in_background(course: Course, tmp_path: Path) -> None
     courses, renderer = MagicMock(), MagicMock()
     courses.get.return_value = course
     renderer.render.side_effect = lambda *args: (args[3] / "video.mp4").write_bytes(b"mp4")
-    use_case = MakeVideo(courses, MagicMock(), renderer, str(tmp_path))
+    use_case = MakeVideo(courses, MagicMock(), MagicMock(), renderer, str(tmp_path))
     document_id = uuid4()
 
     use_case.start(document_id, FRENCH, "course")
@@ -93,7 +97,7 @@ def test_failed_video_can_be_retried(course: Course, tmp_path: Path) -> None:
     courses, renderer = MagicMock(), MagicMock()
     courses.get.return_value = course
     renderer.render.side_effect = VideoRenderError("Pas de voix")
-    use_case = MakeVideo(courses, MagicMock(), renderer, str(tmp_path))
+    use_case = MakeVideo(courses, MagicMock(), MagicMock(), renderer, str(tmp_path))
     document_id = uuid4()
 
     use_case.start(document_id, FRENCH, "course")
@@ -105,7 +109,7 @@ def test_failed_video_can_be_retried(course: Course, tmp_path: Path) -> None:
 
 def test_video_requires_a_course_and_a_known_section(course: Course, tmp_path: Path) -> None:
     courses = MagicMock()
-    use_case = MakeVideo(courses, MagicMock(), MagicMock(), str(tmp_path))
+    use_case = MakeVideo(courses, MagicMock(), MagicMock(), MagicMock(), str(tmp_path))
 
     courses.get.return_value = None
     with pytest.raises(DocumentNotFoundError):
@@ -140,7 +144,7 @@ def test_help_can_become_a_video(course: Course, tmp_path: Path) -> None:
     courses, helps, renderer = MagicMock(), MagicMock(), MagicMock()
     courses.get.return_value = course
     helps.list_all.return_value = [Help(1, 1, HelpKind.SIMPLER, "", course.sections[0])]
-    use_case = MakeVideo(courses, helps, renderer, str(tmp_path))
+    use_case = MakeVideo(courses, helps, MagicMock(), renderer, str(tmp_path))
     document_id = uuid4()
 
     use_case.start(document_id, FRENCH, "help-1")
@@ -153,3 +157,45 @@ def test_help_can_become_a_video(course: Course, tmp_path: Path) -> None:
 
     with pytest.raises(DocumentNotFoundError):
         use_case.start(document_id, FRENCH, "help-2")
+
+
+def without_script(course: Course) -> Course:
+    sections = tuple(replace(item, introduction="", beats=()) for item in course.sections)
+    return replace(course, sections=sections, quiz=())
+
+
+def test_script_is_written_for_the_first_video_then_kept(course: Course, tmp_path: Path) -> None:
+    bare, document_id = without_script(course), uuid4()
+    courses = JsonCourseRepository(str(tmp_path))
+    courses.save(document_id, FRENCH, bare)
+    generator, renderer = MagicMock(), MagicMock()
+    generator.write_script.side_effect = lambda sections, _: [
+        next(item for item in course.sections if item.title == section.title)
+        for section in sections
+    ]
+    renderer.render.side_effect = lambda *args: (args[3] / "video.mp4").write_bytes(b"mp4")
+    use_case = MakeVideo(courses, MagicMock(), generator, renderer, str(tmp_path))
+
+    for target in ("section-1", "course"):
+        use_case.start(document_id, FRENCH, target)
+        while use_case.status(document_id, FRENCH, target).status is VideoStatus.RUNNING:
+            time.sleep(0.02)
+
+    asked = [call.args[0] for call in generator.write_script.call_args_list]
+    assert asked == [[bare.sections[1]], [bare.sections[0]]]
+    assert renderer.render.call_args.args[0].sections == course.sections
+    saved = courses.get(document_id, FRENCH)
+    assert saved is not None
+    assert saved.sections == course.sections
+
+
+def test_quiz_is_written_once(course: Course, tmp_path: Path) -> None:
+    document_id = uuid4()
+    courses, generator = JsonCourseRepository(str(tmp_path)), MagicMock()
+    courses.save(document_id, FRENCH, without_script(course))
+    generator.write_quiz.return_value = course.quiz
+    use_case = GenerateCourse(MagicMock(), MagicMock(), MagicMock(), courses, generator)
+
+    assert use_case.quiz(document_id, FRENCH) == course.quiz
+    assert use_case.quiz(document_id, FRENCH) == course.quiz
+    generator.write_quiz.assert_called_once()

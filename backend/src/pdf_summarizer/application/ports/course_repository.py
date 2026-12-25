@@ -1,6 +1,7 @@
 # src/pdf_summarizer/application/ports/course_repository.py
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from uuid import UUID
 
 from pdf_summarizer.domain.entities.course import Course
@@ -16,4 +17,14 @@ class CourseRepository(ABC):
 
     @abstractmethod
     def get(self, document_id: UUID, language: DocumentLanguage) -> Course | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def update(
+        self,
+        document_id: UUID,
+        language: DocumentLanguage,
+        change: Callable[[Course], Course],
+    ) -> Course:
+        """Change a saved course without losing another change made at the same time."""
         raise NotImplementedError

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import {
-  listDocuments,
-  uploadDocument,
-} from "../../features/documents/api/documentsApi";
+import { listDocuments } from "../../features/documents/api/documentsApi";
+import { useUpload } from "../../features/documents/hooks/useUpload";
 import type { DocumentSummary } from "../../features/documents/types/document";
 import { errorMessage } from "../../shared/api/errors";
 import type { Language } from "../../shared/language";
@@ -17,34 +15,25 @@ export function HomePage({ onOpen }: HomePageProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [language, setLanguage] = useState<Language>("fr");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
-  const [uploading, setUploading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const {
+    uploading,
+    error: uploadError,
+    upload,
+  } = useUpload((documentId) => onOpen(documentId, language, true));
+  const error = uploadError ?? listError;
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     let active = true;
     listDocuments().then(
       (result) => active && setDocuments(result),
-      (reason: unknown) => active && setError(errorMessage(reason)),
+      (reason: unknown) => active && setListError(errorMessage(reason)),
     );
     return () => {
       active = false;
     };
   }, []);
-
-  async function upload(file: File | undefined): Promise<void> {
-    if (!file || uploading) return;
-    setUploading(file.name);
-    setError(null);
-
-    try {
-      const document = await uploadDocument(file);
-      onOpen(document.id, language, true);
-    } catch (reason: unknown) {
-      setError(errorMessage(reason));
-      setUploading(null);
-    }
-  }
 
   function handleDrop(event: DragEvent<HTMLElement>): void {
     event.preventDefault();

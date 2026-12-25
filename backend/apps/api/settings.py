@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,9 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = Field(default="", repr=False)
     gemini_models: str = "gemini-3.8-flash,gemini-3.5-flash-lite"
+    # Quick answers use the fastest model first, which also keeps the other quota for courses.
+    gemini_quick_models: str = "gemini-3.5-flash-lite,gemini-3.8-flash"
+    gemini_thinking: Literal["low", "medium", "high"] = "low"
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dimension: int = 384
     voice_fr: str = "fr-FR-DeniseNeural"
@@ -28,7 +32,15 @@ class Settings(BaseSettings):
 
     @property
     def gemini_model_list(self) -> list[str]:
-        return [name.strip() for name in self.gemini_models.split(",") if name.strip()]
+        return _split(self.gemini_models)
+
+    @property
+    def gemini_quick_model_list(self) -> list[str]:
+        return _split(self.gemini_quick_models)
+
+
+def _split(names: str) -> list[str]:
+    return [name.strip() for name in names.split(",") if name.strip()]
 
 
 @lru_cache(maxsize=1)

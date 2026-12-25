@@ -34,11 +34,7 @@ def course_from_dict(data: dict[str, Any], page_count: int | None = None) -> Cou
                 KeyPoint(icon=point["icon"], text=point["text"]) for point in data["key_points"]
             ),
             sections=tuple(section_from_dict(item, page_count) for item in data["sections"]),
-            quiz=tuple(
-                question
-                for question in (_question(item) for item in data.get("quiz", []))
-                if question is not None
-            ),
+            quiz=quiz_from_list(data.get("quiz", [])),
         )
     except (KeyError, TypeError) as exc:
         raise ValueError(f"Invalid course: {exc!r}") from exc
@@ -69,15 +65,28 @@ def _section(item: dict[str, Any], page_count: int | None) -> CourseSection:
         ),
         visual=_visual(item["visual"], item["title"], item["icon"]),
         introduction=item.get("introduction") or "",
-        beats=tuple(
-            Beat(
-                point=beat["point"],
-                narration=beat["narration"],
-                visual=_visual(beat["visual"], beat["point"], item["icon"]),
-            )
-            for beat in item["beats"]
-        ),
+        beats=beats_from_dict(item.get("beats") or [], item["icon"]),
     )
+
+
+def beats_from_dict(items: list[dict[str, Any]], icon: str) -> tuple[Beat, ...]:
+    """Build the ideas of a video. Raises ValueError when something essential is missing."""
+    try:
+        return tuple(
+            Beat(
+                point=item["point"],
+                narration=item["narration"],
+                visual=_visual(item["visual"], item["point"], icon),
+            )
+            for item in items
+        )
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"Invalid script: {exc!r}") from exc
+
+
+def quiz_from_list(items: list[dict[str, Any]]) -> tuple[QuizQuestion, ...]:
+    """Build a quiz, leaving out the questions that cannot be used."""
+    return tuple(question for item in items if (question := _question(item)) is not None)
 
 
 def _visual(data: dict[str, Any], fallback_label: str, fallback_icon: str) -> Visual:

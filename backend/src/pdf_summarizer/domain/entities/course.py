@@ -39,6 +39,7 @@ class CourseSection:
     example: str
     key_terms: tuple[KeyTerm, ...]
     visual: Visual
+    # The script of the video, empty until a video is asked for.
     introduction: str
     beats: tuple[Beat, ...]
 
@@ -48,9 +49,6 @@ class CourseSection:
 
         if not self.explanation.strip():
             raise ValueError("Section explanation cannot be empty.")
-
-        if not self.beats:
-            raise ValueError("A section needs at least one beat.")
 
 
 @dataclass(frozen=True, slots=True)

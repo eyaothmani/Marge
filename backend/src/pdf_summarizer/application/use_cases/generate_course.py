@@ -1,5 +1,6 @@
 # src/pdf_summarizer/application/use_cases/generate_course.py
 
+from dataclasses import replace
 from threading import Lock
 from uuid import UUID
 
@@ -8,7 +9,7 @@ from pdf_summarizer.application.ports.course_repository import CourseRepository
 from pdf_summarizer.application.ports.document_repository import DocumentRepository
 from pdf_summarizer.application.ports.document_storage import DocumentStorage
 from pdf_summarizer.application.ports.pdf_extractor import PdfExtractor
-from pdf_summarizer.domain.entities.course import Course
+from pdf_summarizer.domain.entities.course import Course, QuizQuestion
 from pdf_summarizer.domain.exceptions import DocumentNotFoundError
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
 
@@ -30,6 +31,7 @@ class GenerateCourse:
         self._course_repository = course_repository
         self._course_generator = course_generator
         self._lock = Lock()
+        self._quiz_lock = Lock()
 
     def find(self, document_id: UUID, language: DocumentLanguage) -> Course | None:
         return self._course_repository.get(document_id, language)
@@ -56,3 +58,21 @@ class GenerateCourse:
             self._course_repository.save(document_id, language, course)
 
             return course
+
+    def quiz(self, document_id: UUID, language: DocumentLanguage) -> tuple[QuizQuestion, ...]:
+        """Return the quiz of a course, writing it the first time it is opened."""
+        with self._quiz_lock:
+            course = self._course_repository.get(document_id, language)
+
+            if course is None:
+                raise DocumentNotFoundError("Course not found.")
+
+            if course.quiz:
+                return course.quiz
+
+            quiz = self._course_generator.write_quiz(course, language)
+            self._course_repository.update(
+                document_id, language, lambda current: replace(current, quiz=quiz)
+            )
+
+            return quiz

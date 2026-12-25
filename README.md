@@ -18,7 +18,7 @@ Dépose ton cours, Marge te le réexplique : partie par partie, en français ou 
 | Fait | Cours visuel : carte du cours, points à retenir, un schéma par partie, exemples, définitions |
 | Fait | « Je n'ai pas compris » : une partie réexpliquée autrement, avec un exemple ou un calcul pas à pas |
 | Fait | Schémas de calcul recomptés par le serveur : une égalité fausse n'est pas montrée |
-| Fait | Questions sur le document (RAG : embeddings multilingues, FAISS, Gemini) |
+| Fait | Questions sur le document : lu en entier s'il est court, par recherche (embeddings, FAISS) s'il est long |
 | Fait | Sélection d'un passage : expliquer, donner un exemple, résumer |
 | Fait | Quiz corrigé |
 | Fait | Vidéo dans un cahier : une prof animée, un dessin par idée, récapitulatif, question, sous-titres et chapitres |
@@ -42,7 +42,8 @@ Icônes, polices et voix de la démo : voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY
 
 ```
 PDF / PPTX → texte par page ─┬→ Gemini → cours + quiz + script → cahier animé + voix → vidéo
-                             └→ chunks → embeddings → FAISS → Gemini → réponse + pages
+                             ├→ document court : Gemini → réponse + pages
+                             └→ document long : chunks → embeddings → FAISS → Gemini → réponse + pages
 ```
 
 Le backend suit une architecture hexagonale :
@@ -87,7 +88,7 @@ npm run dev
 
 Interface : http://localhost:5173
 
-Au premier dépôt, le modèle de recherche est téléchargé en arrière-plan (quelques centaines de Mo).
+Le modèle de recherche (quelques centaines de Mo) n'est téléchargé que pour un long document, au-delà de 80 000 caractères.
 
 ## Lancer avec Docker
 

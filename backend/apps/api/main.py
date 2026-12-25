@@ -1,5 +1,6 @@
 # backend/apps/api/main.py
 
+import logging
 import os
 
 from fastapi import FastAPI, Request
@@ -36,6 +37,10 @@ async def _handle_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 def create_app() -> FastAPI:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
+    # Its request lines add nothing to ours.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
     app = FastAPI(
         title="Marge API",
         version="0.1.0",

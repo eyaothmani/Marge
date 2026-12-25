@@ -129,7 +129,15 @@ def get_vector_store() -> FAISSVectorStore:
 @singleton
 def get_gemini_client() -> GeminiClient:
     settings = get_settings()
-    return GeminiClient(settings.gemini_api_key, settings.gemini_model_list)
+    return GeminiClient(
+        settings.gemini_api_key, settings.gemini_model_list, thinking=settings.gemini_thinking
+    )
+
+
+@singleton
+def get_quick_gemini_client() -> GeminiClient:
+    settings = get_settings()
+    return GeminiClient(settings.gemini_api_key, settings.gemini_quick_model_list)
 
 
 @singleton
@@ -140,7 +148,7 @@ def get_rag_service() -> SimpleRAGService:
         # E5 models expect these prefixes.
         embedding_service=get_embedding_service().with_prefix("query: "),
         vector_store=get_vector_store(),
-        text_generator=get_gemini_client(),
+        text_generator=get_quick_gemini_client(),
     )
 
 
@@ -166,8 +174,12 @@ def get_ensure_document_indexed() -> EnsureDocumentIndexed:
 
 def get_ask_document_use_case() -> AskDocument:
     return AskDocument(
-        rag_service=get_rag_service(),
+        document_repository=get_document_repository(),
+        document_storage=get_document_storage(),
+        extractor=get_document_extractor(),
+        text_generator=get_quick_gemini_client(),
         ensure_indexed=get_ensure_document_indexed(),
+        rag_factory=get_rag_service,
     )
 
 
@@ -205,7 +217,7 @@ def get_explain_again_use_case() -> ExplainAgain:
 
 @singleton
 def get_process_selection_use_case() -> ProcessSelection:
-    return ProcessSelection(GeminiInteractionEngine(get_gemini_client()))
+    return ProcessSelection(GeminiInteractionEngine(get_quick_gemini_client()))
 
 
 @singleton

@@ -18,3 +18,8 @@ class HelpRepository(ABC):
     def list_all(self, document_id: UUID, language: DocumentLanguage) -> list[Help]:
         """Oldest first."""
         raise NotImplementedError
+
+    @abstractmethod
+    def replace(self, document_id: UUID, language: DocumentLanguage, item: Help) -> None:
+        """Replace the saved explanation that has the same number."""
+        raise NotImplementedError

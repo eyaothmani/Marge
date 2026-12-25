@@ -57,5 +57,4 @@ export interface Course {
   summary: string;
   key_points: KeyPoint[];
   sections: CourseSection[];
-  quiz: QuizQuestion[];
 }

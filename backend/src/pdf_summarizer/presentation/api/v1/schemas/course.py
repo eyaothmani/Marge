@@ -67,7 +67,6 @@ class CourseResponse(BaseModel):
     summary: str
     key_points: list[KeyPointResponse]
     sections: list[SectionResponse]
-    quiz: list[QuizQuestionResponse]
 
 
 class HelpRequest(BaseModel):

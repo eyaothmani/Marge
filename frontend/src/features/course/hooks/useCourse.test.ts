@@ -15,7 +15,6 @@ const course: Course = {
   summary: "",
   key_points: [],
   sections: [],
-  quiz: [],
 };
 
 beforeEach(() => {
