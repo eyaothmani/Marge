@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     voice_fr: str = "fr-FR-DeniseNeural"
     voice_en: str = "en-US-AriaNeural"
     voice_tn: str = "ar-TN-ReemNeural"
+    # Say the technical terms of a Derja lesson with the French and English voices.
+    voice_tn_terms_apart: bool = True
     storage_dir: str = "storage/documents"
 
     @property

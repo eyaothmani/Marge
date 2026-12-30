@@ -353,9 +353,11 @@ def _split_lines(text: str) -> list[str]:
     lines: list[str] = []
 
     for sentence in re.split(r"(?<=[.!?…])\s+", " ".join(text.split())):
+        # "4 200 watts" stays on one line.
+        sentence = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u00a0", sentence)
         current = ""
 
-        for word in sentence.split():
+        for word in sentence.split(" "):
             if current and len(current) + len(word) + 1 > SUBTITLE_MAX_CHARACTERS:
                 lines.append(current)
                 current = word

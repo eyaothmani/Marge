@@ -2,7 +2,7 @@
 
 - Icônes Lucide (ISC) : `icons.json`
 - Atkinson Hyperlegible et Bricolage Grotesque (SIL OFL 1.1) : polices des vidéos
-- Voix de `docs/demo.mp4` : Piper, modèle fr_FR-siwis-medium (corpus SIWIS, CC BY 4.0)
+- Voix de `docs/demo.mp4` : voix neuronale de Microsoft Edge (fr-FR-DeniseNeural), obtenue avec `edge-tts`
 
 ## Lucide
 

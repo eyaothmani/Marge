@@ -14,6 +14,7 @@ from pdf_summarizer.domain.entities.visual import VisualType
 from pdf_summarizer.domain.exceptions import InvalidDocumentError, UnsupportedActionError
 from pdf_summarizer.domain.value_objects.action import Action
 from pdf_summarizer.domain.value_objects.document_language import DocumentLanguage
+from pdf_summarizer.infrastructure.llm.derja import WRITING_GUIDE
 from pdf_summarizer.infrastructure.llm.gemini_client import GeminiClient
 from pdf_summarizer.infrastructure.llm.gemini_course_generator import GeminiCourseGenerator
 from pdf_summarizer.infrastructure.llm.gemini_interaction_engine import (
@@ -197,3 +198,18 @@ def test_script_and_quiz_are_written_from_the_lesson(course_data: dict, course: 
 
     with pytest.raises(AIServiceError):
         generator.write_script(bare, DocumentLanguage.FRENCH)
+
+
+def test_only_derja_follows_the_writing_guide(course_data: dict, course: Course) -> None:
+    client = MagicMock()
+    question = {**course_data["quiz"][0], "explanation": "Hedha yصير fel الخلية."}
+    client.generate_json.return_value = {"quiz": [question]}
+    generator = GeminiCourseGenerator(client)
+
+    quiz = generator.write_quiz(course, DocumentLanguage.TUNISIAN)
+
+    assert quiz[0].explanation == "Hedha ysir fel al5lia."
+    assert WRITING_GUIDE in client.generate_json.call_args.args[0]
+
+    generator.write_quiz(course, DocumentLanguage.FRENCH)
+    assert WRITING_GUIDE not in client.generate_json.call_args.args[0]

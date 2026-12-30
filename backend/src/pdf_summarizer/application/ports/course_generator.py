@@ -51,8 +51,11 @@ class CourseGenerator(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def to_arabic_letters(self, texts: list[str]) -> list[str]:
-        """Rewrite Derja from Latin to Arabic letters, without changing the words."""
+    def prepare_derja_voice(self, texts: list[str]) -> list[str]:
+        """Rewrite Derja in Arabic letters, without changing the words.
+
+        French and English words stay as they are, tagged: [fr:la tension], [en:process].
+        """
         raise NotImplementedError
 
     @abstractmethod

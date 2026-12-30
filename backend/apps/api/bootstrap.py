@@ -240,6 +240,7 @@ def get_speech_synthesizer() -> DerjaSpeechSynthesizer:
             }
         ),
         GeminiCourseGenerator(get_quick_gemini_client()),
+        terms_apart=settings.voice_tn_terms_apart,
     )
 
 

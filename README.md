@@ -2,29 +2,36 @@
 
 Dépose ton cours, Marge te le réexplique : partie par partie, en français, en anglais ou en derja, avec un schéma, un exemple, un quiz et une vidéo où une prof dessine dans ton cahier.
 
-[![Voir la démo](docs/cours.jpg)](docs/demo.mp4)
+[![Voir la démo](docs/couverture.jpg)](docs/demo.mp4)
 
-[Voir la démo (1 min 25)](docs/demo.mp4). Son contenu a été préparé à l'avance, et sa voix diffère de celle de l'application.
+[Voir la démo (1 min 51)](docs/demo.mp4). Le cours, la réexplication, le quiz, la vidéo et la voix ont été produits par l'application. Les temps d'attente sont coupés.
 
-| Réexplication avec un calcul | Vidéo |
+| Le cours en carte | Une partie réexpliquée |
 |---|---|
-| ![Réexplication](docs/reexplication.jpg) | ![Vidéo](docs/video.jpg) |
+| ![Carte du cours](docs/cours.jpg) | ![Réexplication](docs/reexplication.jpg) |
+
+| La vidéo dans le cahier | Le quiz corrigé |
+|---|---|
+| ![Vidéo](docs/video.jpg) | ![Quiz](docs/quiz.jpg) |
 
 ## Fonctionnalités
 
-| Statut | Fonctionnalité |
-|---|---|
-| Fait | Dépôt d'un PDF ou d'un `.pptx` (20 Mo au maximum) |
-| Fait | Cours visuel : carte du cours, points à retenir, un schéma par partie, exemples, définitions |
-| Fait | « Je n'ai pas compris » : une partie réexpliquée autrement, avec un exemple ou un calcul pas à pas |
-| Fait | Schémas de calcul recomptés par le serveur : une égalité fausse n'est pas montrée |
-| Fait | Questions sur le document : lu en entier s'il est court, par recherche (embeddings, FAISS) s'il est long |
-| Fait | Sélection d'un passage : expliquer, donner un exemple, résumer |
-| Fait | Lecture à voix haute du résumé et de chaque partie, en français, en anglais ou en derja tunisienne |
-| Fait | « Explique avec tes mots » : l'étudiant écrit ou parle, la prof dit ce qui est juste, oublié ou faux |
-| Fait | Quiz corrigé |
-| Fait | Vidéo dans un cahier : une prof animée, un dessin par idée, récapitulatif, question, sous-titres et chapitres |
-| Prévu | PDF scannés (OCR) |
+- **Dépôt** d'un PDF ou d'un `.pptx` (20 Mo au maximum)
+- **Cours visuel** : carte du cours, points à retenir, un schéma par partie, exemples et définitions
+- **« Tu as compris cette partie ? »** : sinon, elle est réexpliquée plus simplement, avec un autre exemple ou un calcul pas à pas
+- **« Explique avec tes mots »** : l'étudiant écrit ou parle, la prof dit ce qui est juste, oublié ou faux
+- **Lecture à voix haute** du résumé et de chaque partie, en français, en anglais ou en derja tunisienne
+- **Vidéo dans un cahier** : une prof animée, un dessin par idée, sous-titres et chapitres
+- **Quiz corrigé**
+- **Questions sur le document**, avec les pages citées : lu en entier s'il est court, par recherche (embeddings, FAISS) s'il est long
+- **Sélection d'un passage** : expliquer, donner un exemple, résumer
+
+## Limites
+
+- Les explications sont écrites par un modèle de langage : elles peuvent contenir des erreurs. Le serveur recompte les égalités des schémas de calcul, pas le reste du texte.
+- En derja, certains mots peuvent sonner faux. Les termes techniques restent en français ou en anglais.
+- Les PDF scannés ne sont pas encore lus (OCR).
+- L'application n'a pas de comptes utilisateurs : elle est prévue pour tourner en local.
 
 ## Services gratuits utilisés
 
@@ -37,7 +44,7 @@ Dépose ton cours, Marge te le réexplique : partie par partie, en français, en
 
 Chaque cours et chaque vidéo sont enregistrés dans `backend/storage/`, pour ne pas dépenser le quota deux fois.
 
-Icônes, polices et voix de la démo : voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Icônes et polices : voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Architecture
 

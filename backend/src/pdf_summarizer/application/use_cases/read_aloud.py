@@ -42,9 +42,14 @@ class ReadAloud:
             if path.is_file():
                 return
 
-            spoken = self._course_generator.write_speech(
-                self._text(document_id, language, target), language
-            )
+            text = self._text(document_id, language, target)
+
+            if language is DocumentLanguage.TUNISIAN:
+                # Said word for word: each time Derja is written again, mistakes slip in.
+                spoken = self._speech.prepare([text], language)[0]
+            else:
+                spoken = self._course_generator.write_speech(text, language)
+
             path.parent.mkdir(parents=True, exist_ok=True)
             # Recorded aside, then renamed: half a recording is never played.
             draft = path.with_name(f"draft-{path.name}")

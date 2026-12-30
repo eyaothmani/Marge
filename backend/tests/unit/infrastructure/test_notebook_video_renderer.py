@@ -22,6 +22,7 @@ from pdf_summarizer.infrastructure.video.notebook_video_renderer import (
     SCALE,
     Notebook,
     NotebookVideoRenderer,
+    _split_lines,
     animate,
     build_chapters,
     build_scenes,
@@ -148,3 +149,9 @@ def test_render_produces_a_synchronised_video(course: Course, tmp_path: Path) ->
     assert "Audio: aac" in probe
     assert json.loads((tmp_path / "chapters.json").read_text(encoding="utf-8"))
     assert progress == sorted(progress)
+
+
+def test_numbers_are_not_cut_between_two_subtitles() -> None:
+    for padding in range(60, 90):
+        lines = _split_lines("a" * padding + " demande 4 200 watts en tout.")
+        assert any("4\u00a0200" in line for line in lines)
